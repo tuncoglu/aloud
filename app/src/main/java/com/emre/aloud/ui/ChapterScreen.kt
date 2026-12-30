@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
@@ -34,8 +35,8 @@ fun ChapterScreen(ui: PlaybackUi) {
     val listState = rememberTransformingLazyColumnState()
 
     if (chapters.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.chapters_empty))
+        RoundColumn {
+            Text(stringResource(R.string.chapters_empty), textAlign = TextAlign.Center)
         }
         return
     }

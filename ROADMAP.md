@@ -129,6 +129,13 @@ there was nothing to Send for review. Hand-uploading was not the difference. Wea
 (0.1.4 at 100%). Next: Console Inbox / Policy status for a Wear OS production message, then Play support.
 No phone version (parked).
 
+## Play review, 2026-12-30
+
+Wear update rejected 29 Dec ("Watch shapes": text cut off on a round screen). Fixed in 0.1.6
+(versionCode 6): `ui/RoundScreen.kt` insets and scrolls centred screens, the library uses an
+`EdgeButton`, and the player puts the transport row mid-screen with the cover below. Checked with
+throwaway Robolectric/Roborazzi renders at 192 dp round, not on a watch.
+
 ## Session-handoff notes
 
 - Build: `JAVA_HOME=/home/emre/.jdks/temurin-21.0.12.1 ./gradlew :app:assembleDebug`

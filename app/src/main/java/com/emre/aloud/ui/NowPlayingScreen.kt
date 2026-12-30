@@ -5,6 +5,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -32,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.foundation.rotary.rotaryScrollable
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.emre.aloud.R
 import android.graphics.Bitmap
@@ -109,6 +112,10 @@ fun NowPlayingScreen(ui: PlaybackUi, onOpenChapters: () -> Unit) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
+    val textInset = Modifier.padding(horizontal = screenFraction(0.14f))
+    val rowInset = Modifier.fillMaxWidth().padding(horizontal = screenFraction(0.052f))
+    val chipPadding = PaddingValues(horizontal = 4.dp)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -117,26 +124,18 @@ fun NowPlayingScreen(ui: PlaybackUi, onOpenChapters: () -> Unit) {
                 focusRequester,
             )
             .verticalScroll(scrollState)
-            .padding(vertical = 32.dp),
+            .padding(top = screenFraction(0.14f), bottom = screenFraction(0.20f)),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.Top,
     ) {
         // R33: current chapter title when known, else the plain header.
         val chapterTitle = chapters.getOrNull(chapterIndex)?.title
-        cover?.let {
-            Image(
-                bitmap = it,
-                contentDescription = stringResource(R.string.cover_description),
-                modifier = Modifier
-                    .size(88.dp)
-                    .padding(bottom = 4.dp),
-            )
-        }
         Text(
             text = chapterTitle ?: (nowPlaying?.title ?: ""),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
+            modifier = textInset,
         )
         Text(
             text = if (chapters.isNotEmpty())
@@ -147,7 +146,10 @@ fun NowPlayingScreen(ui: PlaybackUi, onOpenChapters: () -> Unit) {
                 )
             else
                 "${fmtTime(positionMs)}/${fmtTime(durationMs)}",
-            maxLines = 1,
+            maxLines = 2,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = textInset,
         )
         error?.let {
             Text(
@@ -155,6 +157,7 @@ fun NowPlayingScreen(ui: PlaybackUi, onOpenChapters: () -> Unit) {
                 color = Color.Red,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
+                modifier = textInset,
             )
         }
 
@@ -162,7 +165,7 @@ fun NowPlayingScreen(ui: PlaybackUi, onOpenChapters: () -> Unit) {
         val nextDesc = stringResource(R.string.action_next_chapter)
         val playDesc = stringResource(if (isPlaying) R.string.action_pause else R.string.action_play)
         Row(
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = rowInset.padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Chapters when present; otherwise -30s/+30s rewind/fast-forward.
@@ -172,20 +175,23 @@ fun NowPlayingScreen(ui: PlaybackUi, onOpenChapters: () -> Unit) {
                     else ui.skipRelative(-30_000)
                 },
                 enabled = if (chapters.isNotEmpty()) chapterIndex > 0 else durationMs > 0,
-                modifier = Modifier.semantics { contentDescription = prevDesc },
-            ) { Text("⏮") }
+                modifier = Modifier.weight(1f).semantics { contentDescription = prevDesc },
+                contentPadding = chipPadding,
+            ) { ChipLabel("⏮") }
             Button(
                 onClick = { ui.togglePlayPause() },
-                modifier = Modifier.semantics { contentDescription = playDesc },
-            ) { Text(if (isPlaying) "⏸" else "▶") }
+                modifier = Modifier.weight(1f).semantics { contentDescription = playDesc },
+                contentPadding = chipPadding,
+            ) { ChipLabel(if (isPlaying) "⏸" else "▶") }
             Button(
                 onClick = {
                     if (chapters.isNotEmpty()) ui.skipToChapter(chapterIndex + 1)
                     else ui.skipRelative(30_000)
                 },
                 enabled = if (chapters.isNotEmpty()) chapterIndex < chapters.size - 1 else durationMs > 0,
-                modifier = Modifier.semantics { contentDescription = nextDesc },
-            ) { Text("⏭") }
+                modifier = Modifier.weight(1f).semantics { contentDescription = nextDesc },
+                contentPadding = chipPadding,
+            ) { ChipLabel("⏭") }
         }
 
         Button(
@@ -195,30 +201,45 @@ fun NowPlayingScreen(ui: PlaybackUi, onOpenChapters: () -> Unit) {
         ) { Text(stringResource(R.string.action_open_chapters)) }
 
         Row(
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = rowInset.padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val speedDesc = stringResource(R.string.action_playback_speed)
-            Button(modifier = Modifier.semantics { contentDescription = speedDesc }, onClick = {
+            Button(modifier = Modifier.weight(1f).semantics { contentDescription = speedDesc }, contentPadding = chipPadding, onClick = {
                 // Match with a tolerance: a speed restored from DataStore need
                 // not be bit-identical to an option, and exact Float equality
                 // would return -1 and snap the user back to 0.75x.
                 val idx = SPEED_OPTIONS.indexOfFirst { kotlin.math.abs(it - speed) < 0.01f }
                 val next = SPEED_OPTIONS[(idx.coerceAtLeast(0) + 1) % SPEED_OPTIONS.size]
                 ui.setSpeed(next)
-            }) { Text(String.format(Locale.US, "%.2f×", speed)) }
+            }) { ChipLabel(String.format(Locale.US, "%.2f×", speed)) }
 
             // Cycle from the armed option, not the shrunk remaining minutes:
             // 15 → 30 → 60 → 120 → off, mid-countdown included.
             val sleepDesc = stringResource(R.string.action_sleep_timer)
-            Button(modifier = Modifier.semantics { contentDescription = sleepDesc }, onClick = {
+            Button(modifier = Modifier.weight(1f).semantics { contentDescription = sleepDesc }, contentPadding = chipPadding, onClick = {
                 val next = when (val idx = sleepArmed?.let { SLEEP_OPTIONS.indexOf(it) } ?: -1) {
                     -1 -> SLEEP_OPTIONS.first()
                     SLEEP_OPTIONS.lastIndex -> null // off
                     else -> SLEEP_OPTIONS[idx + 1]
                 }
                 ui.setSleepTimer(next)
-            }) { Text(if (sleepEndMs != null) stringResource(R.string.sleep_remaining, sleepRemainingMin ?: 0) else stringResource(R.string.action_sleep_off)) }
+            }) { ChipLabel(if (sleepEndMs != null) stringResource(R.string.sleep_remaining, sleepRemainingMin ?: 0) else stringResource(R.string.action_sleep_off)) }
+        }
+        cover?.let {
+            Image(
+                bitmap = it,
+                contentDescription = stringResource(R.string.cover_description),
+                modifier = Modifier
+                    .size(88.dp)
+                    .padding(top = 8.dp),
+            )
         }
     }
+}
+
+/** A button label centred across the whole chip. */
+@Composable
+private fun ChipLabel(text: String) {
+    Text(text, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 1)
 }

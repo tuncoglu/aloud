@@ -3,6 +3,8 @@ package com.emre.aloud.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +33,7 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
@@ -76,12 +79,8 @@ fun LibraryScreen(
     LaunchedEffect(Unit) { reload() }
 
     if (books.isEmpty()) {
-        Column(
-            Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(stringResource(R.string.library_empty))
+        RoundColumn {
+            Text(stringResource(R.string.library_empty), textAlign = TextAlign.Center)
             Button(
                 onClick = onOpenUploader,
                 modifier = Modifier.padding(top = 12.dp),
@@ -147,12 +146,10 @@ fun LibraryScreen(
         }
         // Pinned footer: a last list item scrolled below the bezel is invisible
         // and untappable; this one is always on screen.
-        Button(
+        // An edge button follows the bezel; a full-width one is clipped by it.
+        EdgeButton(
             onClick = onOpenUploader,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(vertical = 8.dp, horizontal = 16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter),
         ) { Text(stringResource(R.string.library_uploader)) }
     }
 
@@ -161,11 +158,14 @@ fun LibraryScreen(
     pendingDelete?.let { book ->
         Dialog(onDismissRequest = { pendingDelete = null }) {
             Column(
-                Modifier.fillMaxWidth().padding(16.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = screenFraction(0.10f), vertical = screenFraction(0.16f)),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(stringResource(R.string.library_delete_title))
+                Text(stringResource(R.string.library_delete_title), textAlign = TextAlign.Center)
                 Text(
                     stringResource(R.string.library_delete_message, book.title),
                     textAlign = TextAlign.Center,
