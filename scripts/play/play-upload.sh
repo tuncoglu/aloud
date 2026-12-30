@@ -27,6 +27,11 @@ resp=$(curl -sS -X PUT "${auth[@]}" -H 'Content-Type: application/json' -d "$bod
 jq -e '.track' >/dev/null <<<"$resp" || { echo "track update FAILED: $(jq -c '.error // .' <<<"$resp")"; exit 1; }
 
 done_resp=$(curl -sS -X POST "${auth[@]}" -H 'Content-Length: 0' "$api/edits/$id:commit")
+# After a rejected review Play refuses to send changes by itself; commit them unsent instead.
+if jq -e '.error.message // "" | test("changesNotSentForReview")' >/dev/null <<<"$done_resp"; then
+  done_resp=$(curl -sS -X POST "${auth[@]}" -H 'Content-Length: 0' "$api/edits/$id:commit?changesNotSentForReview=true")
+  echo "Play would not send this for review by itself: press 'Send for review' in the Play Console"
+fi
 jq -e '.id' >/dev/null <<<"$done_resp" || { echo "commit FAILED: $(jq -c '.error // .' <<<"$done_resp")"; exit 1; }
 committed=1
 echo "committed: $track release '$name' status=$status versionCode=$code"
