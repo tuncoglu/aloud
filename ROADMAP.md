@@ -136,6 +136,10 @@ Wear update rejected 29 Dec ("Watch shapes": text cut off on a round screen). Fi
 `EdgeButton`, and the player puts the transport row mid-screen with the cover below. Checked with
 throwaway Robolectric/Roborazzi renders at 192 dp round, not on a watch.
 
+Released the same day: 0.1.6 on `wear:internal`, then `wear:production`, and **sent for review**
+from the Console. After a rejection Play refuses automatic review submission, so both release
+scripts commit unsent and "Send for review" is pressed in Publishing overview.
+
 ## Session-handoff notes
 
 - Build: `JAVA_HOME=/home/emre/.jdks/temurin-21.0.12.1 ./gradlew :app:assembleDebug`
